@@ -149,8 +149,10 @@
       </div>
       <div class="group-title">Криптовалюти · аналіз прямо тут</div>
       <div class="chips" id="cryptoChips"></div>
-      <div class="group-title">Валюти · аналіз надішле бот у чат</div>
+      <div class="group-title">Валюти й золото · аналіз прямо тут</div>
       <div class="chips" id="forexChips"></div>
+      <div class="group-title">Інші валюти · аналіз надішле бот у чат</div>
+      <div class="chips" id="forexBotChips"></div>
     </div>
 
     <div class="card">
@@ -197,7 +199,7 @@
     </div>
     <div class="card">
       <p class="label">Звідки дані</p>
-      <p>Криптовалюти: Binance, реальні угоди щосекунди. Валюти: аналіз робить бот і надсилає його в чат.</p>
+      <p>Криптовалюти: Binance, реальні угоди щосекунди. Валюти й золото (EUR/USD, GBP/USD, AUD/USD, XAU) — теж Binance, через USDT, прямо в застосунку. Інші валюти (USD/JPY, крос-пари) аналізує бот у чаті.</p>
       <p>OTC-пари брокера — це внутрішні котирування брокера. Цей застосунок їх не бачить.</p>
     </div>
     <div class="card">
@@ -215,7 +217,6 @@
 
 <script>
 "use strict";
-// ───────────── Налаштування ─────────────
 const PAYOUT = 0.92, EXPIRY = 1, BREAKEVEN = 1 / (1 + PAYOUT);
 const RSI_P = 14, BB_P = 20, BB_K = 2, EMA_FAST = 10, EMA_SLOW = 50, WARMUP = EMA_SLOW + 30;
 const STRONG = 0.45, MEDIUM = 0.20, MIN_TRADES = 30;
@@ -223,6 +224,10 @@ const INTERVALS = { "5s": 5, "15s": 15, "30s": 30, "1m": 60, "3m": 180, "5m": 30
 const SECONDS = new Set(["5s", "15s", "30s"]);
 const CRYPTO = ["BTCUSD", "ETHUSD", "SOLUSD", "BNBUSD", "XRPUSD", "DOGEUSD", "LTCUSD", "ADAUSD"];
 const FOREX = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY", "GBPJPY", "NZDUSD"];
+const FOREX_BINANCE = { EURUSD: "EURUSDT", GBPUSD: "GBPUSDT", AUDUSD: "AUDUSDT", XAUUSD: "PAXGUSDT" };
+const FX_INAPP = ["EURUSD", "GBPUSD", "AUDUSD", "XAUUSD"];
+const FX_BOT = ["USDJPY", "USDCAD", "USDCHF", "EURGBP", "EURJPY", "GBPJPY", "NZDUSD"];
+const APPROX = new Set(Object.keys(FOREX_BINANCE));
 const FIAT = new Set("USD EUR GBP JPY AUD CAD CHF NZD UAH PLN TRY SEK NOK DKK CZK HUF CNY HKD SGD MXN ZAR INR BRL ILS THB KRW AED SAR CNH".split(" "));
 const BUCKETS = ["слабкий", "середній", "сильний"];
 const HOSTS = ["https://data-api.binance.vision", "https://api.binance.com"];
@@ -236,7 +241,6 @@ try { const s = JSON.parse(localStorage.getItem("sl_session") || "null"); if (s)
 
 const $ = (id) => document.getElementById(id);
 
-// ───────────── Дані Binance ─────────────
 async function bget(path) {
   let last;
   for (const h of HOSTS) {
@@ -249,7 +253,8 @@ async function bget(path) {
   }
   throw new Error("Немає зв'язку з Binance (" + (last ? last.message : "?") + ")");
 }
-const symbolOf = (pair) => pair.slice(0, -3) + "USDT";
+const symbolOf = (pair) => FOREX_BINANCE[pair] || (pair.slice(0, -3) + "USDT");
+const inApp = (p) => !isForex(p) || (p in FOREX_BINANCE);
 
 async function klines1s(symbol, seconds) {
   const now = Date.now(), pages = Math.max(1, Math.ceil(seconds / 1000));
@@ -280,7 +285,6 @@ async function candles(pair, interval, n) {
   return { ts: done.map((r) => Math.floor(r[0] / 1000)), closes: done.map((r) => +r[4]) };
 }
 
-// ───────────── Індикатори ─────────────
 function ema(v, p) {
   const out = new Array(v.length).fill(null);
   if (v.length < p) return out;
@@ -378,7 +382,6 @@ async function analyse(pair, interval) {
     trendUp: ind.fast[i] > ind.slow[i] };
 }
 
-// ───────────── Інтерфейс ─────────────
 function fmtPrice(p) {
   if (p >= 1000) return p.toLocaleString("uk-UA", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   if (p >= 10) return p.toFixed(3);
@@ -397,14 +400,17 @@ function renderChips() {
     for (const p of list) {
       const b = document.createElement("div");
       b.className = "chip" + (p === state.pair ? " on" : "");
-      b.textContent = p;
+      b.textContent = p === "XAUUSD" ? "XAUUSD 🥇" : p;
       b.onclick = () => { state.pair = p; renderChips(); hideResult(); haptic("selection"); };
       el.appendChild(b);
     }
   };
   mk([...CRYPTO, ...state.extraCrypto], $("cryptoChips"));
-  mk(FOREX.includes(state.pair) || !isForex(state.pair) ? FOREX : [...FOREX, state.pair], $("forexChips"));
-  $("goBtn").textContent = isForex(state.pair) ? "Отримати аналіз у чаті ↗" : "Отримати сигнал";
+  mk(FX_INAPP, $("forexChips"));
+  let fxBot = FX_BOT.slice();
+  if (isForex(state.pair) && !inApp(state.pair) && !fxBot.includes(state.pair)) fxBot = [...fxBot, state.pair];
+  mk(fxBot, $("forexBotChips"));
+  $("goBtn").textContent = inApp(state.pair) ? "Отримати сигнал" : "Отримати аналіз у чаті ↗";
 }
 function renderSeg() {
   const el = $("seg"); el.innerHTML = "";
@@ -426,6 +432,7 @@ function hideResult() { $("result").classList.remove("show"); clearInterval(stat
 
 function normalize(raw) {
   let s = raw.toUpperCase().replace(/[\s\/\-_.:]/g, "");
+  if (s === "GOLD" || s === "XAU" || s === "XAUUSD" || s === "XAUUSDT") return "XAUUSD";
   if (s.endsWith("USDT")) s = s.slice(0, -4) + "USD";
   if (s.length === 3 && FIAT.has(s) && s !== "USD") return s + "USD";
   if (isForex(s)) return s;
@@ -436,7 +443,7 @@ async function addPair() {
   const raw = $("pairInput").value.trim();
   if (!raw) return;
   const p = normalize(raw);
-  if (isForex(p)) { state.pair = p; renderChips(); $("pairInput").value = ""; return; }
+  if (isForex(p) || p in FOREX_BINANCE) { state.pair = p; renderChips(); hideResult(); $("pairInput").value = ""; return; }
   $("pairAdd").textContent = "…";
   try {
     await bget(`/api/v3/ticker/price?symbol=${symbolOf(p)}`);
@@ -526,7 +533,7 @@ function renderResult(a) {
     </div>
     <div id="checkBox"></div>
     <div class="actions"><button id="againBtn">🔄 Новий сигнал</button><button id="accBtn">📊 Точність</button></div>
-    <p class="note" style="margin:12px 0 0;text-align:center">Не фінансова порада</p>`;
+    <p class="note" style="margin:12px 0 0;text-align:center">${APPROX.has(a.pair) ? "≈ дані Binance (USDT), близькі до ринку · " : ""}Не фінансова порада</p>`;
   $("result").classList.add("show");
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   requestAnimationFrame(() => drawChart($("chart"), a.closes, a.ind, up));
@@ -577,7 +584,7 @@ function renderSession() {
 
 async function getSignal() {
   const { pair, interval } = state;
-  if (isForex(pair)) {
+  if (!inApp(pair)) {
     if (tg && tg.sendData && tg.initDataUnsafe && !tg.initDataUnsafe.query_id) {
       try { tg.sendData(JSON.stringify({ pair, interval })); return; } catch (e) {}
     }
@@ -593,7 +600,7 @@ async function getSignal() {
 
 async function renderAccuracy() {
   const { pair, interval } = state, body = $("accBody");
-  if (isForex(pair)) { body.className = "msg"; body.innerHTML = `Точність для валют показує бот: напишіть йому <b>/accuracy ${pair} ${interval}</b>.`; return; }
+  if (!inApp(pair)) { body.className = "msg"; body.innerHTML = `Точність для валют показує бот: напишіть йому <b>/accuracy ${pair} ${interval}</b>.`; return; }
   body.className = "msg"; body.innerHTML = `<div class="spinner"></div>Рахую ${pair} ${interval}…`;
   try {
     const bt = await getBacktest(pair, interval);
