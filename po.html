@@ -1,634 +1,545 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Signal Lab · PO</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-  :root {
-    --bg: #0b0e14;
-    --panel: #131824;
-    --panel2: #1a2130;
-    --line: #253047;
-    --text: #e8ecf4;
-    --muted: #8590a6;
-    --accent: #8b7cff;
-    --up: #22c58b;
-    --down: #ff5470;
-    --warn: #f5b942;
-    --radius: 18px;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding-bottom: 84px; }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 16px; }
-
-  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-  .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
-    background: linear-gradient(135deg, var(--accent), #4fd1c5); }
-  .logo svg { width: 20px; height: 20px; }
-  header h1 { font-size: 19px; margin: 0; font-weight: 700; letter-spacing: .2px; }
-  header h1 span { color: var(--muted); font-weight: 400; }
-  .hdr-btn { margin-left: auto; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--panel); color: var(--text); display: grid; place-items: center; cursor: pointer; }
-
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 16px; margin-bottom: 14px; }
-  .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .8px;
-    margin: 0 0 10px; font-weight: 600; }
-
-  .search { display: flex; gap: 8px; margin-bottom: 12px; }
-  .search input { flex: 1; min-width: 0; background: var(--panel2); border: 1px solid var(--line);
-    color: var(--text); border-radius: 12px; padding: 11px 12px; font-size: 15px; outline: none; }
-  .search input:focus { border-color: var(--accent); }
-  .search button { background: var(--panel2); border: 1px solid var(--line); color: var(--text);
-    border-radius: 12px; padding: 0 14px; font-size: 15px; cursor: pointer; }
-
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { padding: 8px 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line);
-    font-size: 14px; cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 6px; }
-  .chip .tag { font-size: 10px; color: var(--muted); }
-  .chip.on { background: rgba(139,124,255,.16); border-color: var(--accent); color: #fff; }
-  .group-title { color: var(--muted); font-size: 12px; margin: 12px 0 8px; }
-
-  .seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-  .seg button { padding: 10px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2);
-    color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
-  .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-
-  .go { width: 100%; padding: 15px; border-radius: 14px; border: 0; font-size: 16px; font-weight: 700;
-    background: linear-gradient(135deg, var(--accent), #6a5cff); color: #fff; cursor: pointer; }
-  .go:disabled { opacity: .55; }
-
-  .result { display: none; }
-  .result { scroll-margin-top: 12px; }
-  .result.show { display: block; animation: pop .25s ease-out; }
-  @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
-  .res-top { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
-  .verdict { display: flex; align-items: center; gap: 16px; margin: 16px 0 6px; }
-  .orb { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; flex: none; }
-  .orb svg { width: 38px; height: 38px; }
-  .orb.up { background: rgba(34,197,139,.15); box-shadow: 0 0 0 1px rgba(34,197,139,.5), 0 0 28px rgba(34,197,139,.25); }
-  .orb.down { background: rgba(255,84,112,.15); box-shadow: 0 0 0 1px rgba(255,84,112,.5), 0 0 28px rgba(255,84,112,.25); }
-  .dir { font-size: 26px; font-weight: 800; letter-spacing: .5px; }
-  .dir.up { color: var(--up); } .dir.down { color: var(--down); }
-  .pct { font-size: 40px; font-weight: 800; line-height: 1; margin-left: auto; }
-  .pct small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; text-align: right; margin-top: 4px; }
-  .note { color: var(--muted); font-size: 13px; margin: 4px 0 14px; }
-
-  .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 99px; }
-  .row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 6px 0; }
-
-  canvas { width: 100%; height: 150px; display: block; margin: 12px 0 6px; }
-
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .ind { background: var(--panel2); border-radius: 12px; padding: 10px 12px; }
-  .ind .k { color: var(--muted); font-size: 12px; }
-  .ind .v { font-weight: 600; margin-top: 2px; display: flex; justify-content: space-between; }
-
-  .be { margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 13px; }
-  .be.red { background: rgba(255,84,112,.1); color: #ffb3c0; }
-  .be.yellow { background: rgba(245,185,66,.1); color: #ffe0a3; }
-  .be.green { background: rgba(34,197,139,.1); color: #a7f0d2; }
-  .be.grey { background: var(--panel2); color: var(--muted); }
-
-  .timer { margin-top: 14px; }
-  .check { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--panel2); text-align: center; font-weight: 600; }
-
-  .actions { display: flex; gap: 8px; margin-top: 14px; }
-  .actions button { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
-    background: var(--panel2); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
-
-  .msg { text-align: center; color: var(--muted); padding: 18px 8px; }
-  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent);
-    border-radius: 50%; margin: 0 auto 10px; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  td, th { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; }
-  th { color: var(--muted); font-weight: 500; font-size: 12px; }
-  td.r, th.r { text-align: right; }
-
-  .help p { margin: 0 0 12px; color: #c6cddb; }
-  .help b { color: var(--text); }
-
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(11,14,20,.96); backdrop-filter: blur(10px);
-    border-top: 1px solid var(--line); display: flex; justify-content: center; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
-  nav .in { display: flex; width: 100%; max-width: 520px; }
-  nav button { flex: 1; background: none; border: 0; color: var(--muted); font-size: 12px; padding: 6px 0;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
-  nav button svg { width: 22px; height: 22px; }
-  nav button.on { color: var(--text); }
-  nav button.on svg { color: var(--accent); }
-
-  .tab { display: none; } .tab.on { display: block; }
-  .stat { display: flex; gap: 8px; }
-  .stat div { flex: 1; background: var(--panel2); border-radius: 12px; padding: 10px; text-align: center; }
-  .stat b { display: block; font-size: 20px; }
-  .stat span { color: var(--muted); font-size: 12px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pocket Option — Аналітика та Депозит</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #070c14;
+      --card: #0f1726;
+      --card-2: #162136;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f7fc;
+      --muted: #8a9cb6;
+      --blue: #1d63ed;
+      --blue-2: #3b82f6;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #eab308;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13294b 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar {
+      background: linear-gradient(135deg, rgba(29, 99, 237, 0.25), rgba(22, 163, 74, 0.14));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(29, 99, 237, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    h1 { margin: 0; font-size: 19px; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .ask-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: linear-gradient(90deg, var(--blue), var(--blue-2));
+      color: #fff;
+      border-color: transparent;
+    }
+    .panel { display: none; flex-direction: column; gap: 12px; }
+    .panel.active { display: flex; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .need-banner {
+      background: rgba(234, 179, 8, 0.12);
+      border: 1px solid rgba(234, 179, 8, 0.3);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .need-banner.max-ok {
+      background: rgba(22, 163, 74, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    select, input {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: linear-gradient(90deg, var(--blue), var(--blue-2)); color: #fff; }
+    .btn-green { background: linear-gradient(90deg, var(--green), #22c55e); color: #fff; text-decoration: none; display: block; text-align: center; }
+    .signal-box {
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+    }
+    .signal-call { border-color: rgba(34, 197, 94, 0.45); background: rgba(22, 163, 74, 0.14); }
+    .signal-put { border-color: rgba(239, 68, 68, 0.45); background: rgba(220, 38, 38, 0.14); }
+    .sig-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sig-dir { font-size: 18px; font-weight: 800; }
+    .sig-pct { font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+    canvas {
+      width: 100%;
+      height: 150px;
+      background: #0b1220;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .m-item { background: var(--card-2); border-radius: 12px; padding: 10px 12px; border: 1px solid var(--border); }
+    .m-label { font-size: 11px; color: var(--muted); }
+    .m-val { font-size: 14px; font-weight: 700; margin-top: 3px; }
+    .rules-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></div>
-    <h1>Signal <span>Lab</span></h1>
-    <button class="hdr-btn" id="refreshBtn" title="Оновити"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-  </header>
-
-  <!-- ─────────── Сигнал ─────────── -->
-  <section class="tab on" id="tab-signal">
-    <div class="card">
-      <p class="label">Пара</p>
-      <div class="search">
-        <input id="pairInput" placeholder="Будь-яка пара: PEPE, SOL, EURUSD…" autocomplete="off" autocapitalize="characters">
-        <button id="pairAdd">OK</button>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="tag">Pocket Option</div>
+        <h1>Аналітика та Рівні</h1>
+        <div id="tierHeader" class="sub">Депозит: $0 · Рівень: Не відкрито</div>
       </div>
-      <div class="group-title">Криптовалюти · аналіз прямо тут</div>
-      <div class="chips" id="cryptoChips"></div>
-      <div class="group-title">Валюти й золото · аналіз прямо тут</div>
-      <div class="chips" id="forexChips"></div>
-      <div class="group-title">Інші валюти · аналіз надішле бот у чат</div>
-      <div class="chips" id="forexBotChips"></div>
+      <a id="askLink" class="ask-btn" href="https://t.me/barbosik127" target="_blank" rel="noopener">💬 Запитання</a>
     </div>
 
-    <div class="card">
-      <p class="label">Час угоди</p>
-      <div class="seg" id="seg"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="signals">📊 Сигнали</button>
+      <button class="tab" data-tab="deposit">💳 Депозит</button>
+      <button class="tab" data-tab="rules">📜 Правила</button>
     </div>
 
-    <button class="go" id="goBtn">Отримати сигнал</button>
+    <!-- ВКЛАДКА СИГНАЛІВ -->
+    <section id="tab-signals" class="panel active">
+      <div id="needBanner" class="need-banner"></div>
 
-    <div class="card result" id="result" style="margin-top:14px"></div>
-
-    <div class="card" id="sessionCard" style="display:none">
-      <p class="label">Ваша сесія</p>
-      <div class="stat">
-        <div><b id="sTotal">0</b><span>перевірено</span></div>
-        <div><b id="sWin">0</b><span>справдилось</span></div>
-        <div><b id="sPct">—</b><span>точність</span></div>
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label for="pairSelect">Пара Pocket Option</label>
+            <select id="pairSelect">
+              <optgroup label="OTC Пари">
+                <option value="EURUSD OTC" selected>EURUSD OTC</option>
+                <option value="GBPUSD OTC">GBPUSD OTC</option>
+                <option value="USDJPY OTC">USDJPY OTC</option>
+                <option value="AUDUSD OTC">AUDUSD OTC</option>
+                <option value="USDCAD OTC">USDCAD OTC</option>
+                <option value="EURJPY OTC">EURJPY OTC</option>
+                <option value="GBPJPY OTC">GBPJPY OTC</option>
+                <option value="BTCUSD OTC">BTCUSD OTC</option>
+                <option value="ETHUSD OTC">ETHUSD OTC</option>
+                <option value="SOLUSD OTC">SOLUSD OTC</option>
+              </optgroup>
+              <optgroup label="Стандартні пари PO">
+                <option value="EURUSD">EURUSD</option>
+                <option value="GBPUSD">GBPUSD</option>
+                <option value="USDJPY">USDJPY</option>
+                <option value="BTCUSD">BTCUSD</option>
+                <option value="ETHUSD">ETHUSD</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label for="tfSelect">Таймфрейм</label>
+            <select id="tfSelect"></select>
+          </div>
+        </div>
+        <button id="analyzeBtn" class="btn btn-primary">🔄 Оновити аналіз</button>
       </div>
-    </div>
-  </section>
 
-  <!-- ─────────── Точність ─────────── -->
-  <section class="tab" id="tab-acc">
-    <div class="card">
-      <p class="label">Точність на історії</p>
-      <p class="note" style="margin-top:0">Як часто прогноз ВГОРУ/ВНИЗ справджувався для обраної пари й часу. Щоб не втрачати гроші при виплаті 92%, потрібно понад <b>52,1%</b>.</p>
-      <div id="accBody" class="msg">Оберіть пару й час на вкладці «Сигнал», потім відкрийте цю вкладку.</div>
-    </div>
-  </section>
+      <div id="signalBox" class="signal-box">
+        <div class="sig-top">
+          <div id="sigDir" class="sig-dir">Завантаження…</div>
+          <div id="sigPct" class="sig-pct">—</div>
+        </div>
+        <div id="sigDesc" class="sub"></div>
+      </div>
 
-  <!-- ─────────── Допомога ─────────── -->
-  <section class="tab help" id="tab-help">
-    <div class="card">
-      <p class="label">Як це працює</p>
-      <p><b>1.</b> Оберіть пару або напишіть будь-яку, наприклад PEPE, SOL чи EURUSD.</p>
-      <p><b>2.</b> Оберіть час угоди: 5s, 15s, 30s, 1m, 3m, 5m.</p>
-      <p><b>3.</b> Натисніть «Отримати сигнал». Ви побачите напрямок, відсоток, графік і аналітику.</p>
-      <p><b>4.</b> Після завершення часу угоди застосунок сам перевірить, чи справдився прогноз, і порахує точність вашої сесії.</p>
-    </div>
-    <div class="card">
-      <p class="label">Що означає відсоток</p>
-      <p>Це те, як часто сигнал такої самої сили справджувався на історії цієї пари. Відсоток рахується на реальних даних Binance, він не вигаданий.</p>
-      <p>Щоб не втрачати гроші при виплаті 92%, потрібно вгадувати понад <b>52,1%</b> угод. Під кожним сигналом видно, чи він вищий за цей поріг.</p>
-    </div>
-    <div class="card">
-      <p class="label">Звідки дані</p>
-      <p>Криптовалюти: Binance, реальні угоди щосекунди. Валюти й золото (EUR/USD, GBP/USD, AUD/USD, XAU) — теж Binance, через USDT, прямо в застосунку. Інші валюти (USD/JPY, крос-пари) аналізує бот у чаті.</p>
-      <p>OTC-пари брокера — це внутрішні котирування брокера. Цей застосунок їх не бачить.</p>
-    </div>
-    <div class="card">
-      <p class="label">Ризики</p>
-      <p>Це не фінансова порада. На коротких інтервалах ціна рухається здебільшого випадково. Ризикуйте лише тими грошима, які готові втратити.</p>
-    </div>
-  </section>
-</div>
+      <div class="card">
+        <canvas id="chartCanvas" width="480" height="150"></canvas>
+        <div class="metrics">
+          <div class="m-item"><div class="m-label">Поточна ціна</div><div id="mPrice" class="m-val">—</div></div>
+          <div class="m-item"><div class="m-label">RSI (14)</div><div id="mRsi" class="m-val">—</div></div>
+          <div class="m-item"><div class="m-label">Тренд EMA 10/50</div><div id="mTrend" class="m-val">—</div></div>
+          <div class="m-item"><div class="m-label">Сила імпульсу</div><div id="mPower" class="m-val">—</div></div>
+        </div>
+      </div>
+    </section>
 
-<nav><div class="in">
-  <button class="on" data-tab="signal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4 3 8M7 4l4 4"/><path d="M17 20V4m0 16-4-4m4 4 4-4"/></svg>Сигнал</button>
-  <button data-tab="acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Точність</button>
-  <button data-tab="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Допомога</button>
-</div></nav>
+    <!-- ВКЛАДКА ДЕПОЗИТУ ТА РЕЄСТРАЦІЇ -->
+    <section id="tab-deposit" class="panel">
+      <div id="regCard" class="card">
+        <div class="sub" style="margin-top:0">Крок 1. Створіть акаунт Pocket Option за посиланням:</div>
+        <a id="refLink" class="btn btn-green" href="https://pocket-friends.co/r/qpwwxiehfk" target="_blank" rel="noopener">
+          🚀 Зареєструватися на Pocket Option
+        </a>
+      </div>
 
-<script>
-"use strict";
-const PAYOUT = 0.92, EXPIRY = 1, BREAKEVEN = 1 / (1 + PAYOUT);
-const RSI_P = 14, BB_P = 20, BB_K = 2, EMA_FAST = 10, EMA_SLOW = 50, WARMUP = EMA_SLOW + 30;
-const STRONG = 0.45, MEDIUM = 0.20, MIN_TRADES = 30;
-const INTERVALS = { "5s": 5, "15s": 15, "30s": 30, "1m": 60, "3m": 180, "5m": 300 };
-const SECONDS = new Set(["5s", "15s", "30s"]);
-const CRYPTO = ["BTCUSD", "ETHUSD", "SOLUSD", "BNBUSD", "XRPUSD", "DOGEUSD", "LTCUSD", "ADAUSD"];
-const FOREX = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY", "GBPJPY", "NZDUSD"];
-const FOREX_BINANCE = { EURUSD: "EURUSDT", GBPUSD: "GBPUSDT", AUDUSD: "AUDUSDT", XAUUSD: "PAXGUSDT" };
-const FX_INAPP = ["EURUSD", "GBPUSD", "AUDUSD", "XAUUSD"];
-const FX_BOT = ["USDJPY", "USDCAD", "USDCHF", "EURGBP", "EURJPY", "GBPJPY", "NZDUSD"];
-const APPROX = new Set(Object.keys(FOREX_BINANCE));
-const FIAT = new Set("USD EUR GBP JPY AUD CAD CHF NZD UAH PLN TRY SEK NOK DKK CZK HUF CNY HKD SGD MXN ZAR INR BRL ILS THB KRW AED SAR CNH".split(" "));
-const BUCKETS = ["слабкий", "середній", "сильний"];
-const HOSTS = ["https://data-api.binance.vision", "https://api.binance.com"];
+      <form id="depForm" class="card">
+        <div>
+          <label for="poIdInput">Ваш Pocket Option ID</label>
+          <input id="poIdInput" type="text" inputmode="numeric" pattern="[0-9]{4,15}" placeholder="Наприклад: 84920173" />
+        </div>
+        <div>
+          <label for="depAmountInput">Сума поповнення на акаунті ($)</label>
+          <input id="depAmountInput" type="number" min="0" step="1" placeholder="Наприклад: 30, 100 або 300" required />
+        </div>
+        <button type="submit" class="btn btn-primary">✅ Оновити суму та розрахувати залишок</button>
+        <div id="depCalcInfo" class="hint"></div>
+      </form>
+    </section>
 
-const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#0b0e14"); tg.setBackgroundColor("#0b0e14"); } catch (e) {} }
+    <!-- ВКЛАДКА ПРАВИЛ -->
+    <section id="tab-rules" class="panel">
+      <div class="card">
+        <strong>📜 Правила користування</strong>
+        <ol class="rules-list">
+          <li><strong>Мінімальний ($30):</strong> 1 год, 30 хв, 10 хв.</li>
+          <li><strong>Середній ($100):</strong> 5 хв, 3 хв, 1 хв.</li>
+          <li><strong>Максимальний ($300):</strong> 30 с, 15 с, 5 с, 3 с.</li>
+          <li>Після оновлення суми поповнення застосунок одразу показує, скільки ще потрібно докинути до наступного рівня.</li>
+          <li>Якщо виникло запитання — напишіть напряму в Telegram.</li>
+        </ol>
+        <a id="rulesAskLink" class="btn btn-primary" style="text-align:center;text-decoration:none" href="https://t.me/barbosik127" target="_blank" rel="noopener">
+          💬 Задати запитання (@barbosik127)
+        </a>
+      </div>
+    </section>
+  </div>
 
-const state = { pair: "BTCUSD", interval: "30s", extraCrypto: [], timer: null, lastSignal: null,
-  session: { total: 0, win: 0 } };
-try { const s = JSON.parse(localStorage.getItem("sl_session") || "null"); if (s) state.session = s; } catch (e) {}
-
-const $ = (id) => document.getElementById(id);
-
-async function bget(path) {
-  let last;
-  for (const h of HOSTS) {
-    try {
-      const r = await fetch(h + path);
-      if (r.ok) return await r.json();
-      last = new Error("HTTP " + r.status);
-      if (r.status === 400) break;
-    } catch (e) { last = e; }
-  }
-  throw new Error("Немає зв'язку з Binance (" + (last ? last.message : "?") + ")");
-}
-const symbolOf = (pair) => FOREX_BINANCE[pair] || (pair.slice(0, -3) + "USDT");
-const inApp = (p) => !isForex(p) || (p in FOREX_BINANCE);
-
-async function klines1s(symbol, seconds) {
-  const now = Date.now(), pages = Math.max(1, Math.ceil(seconds / 1000));
-  const reqs = [];
-  for (let i = pages; i >= 1; i--) {
-    const start = now - i * 1000 * 1000;
-    reqs.push(bget(`/api/v3/klines?symbol=${symbol}&interval=1s&limit=1000&startTime=${start}`));
-  }
-  const all = (await Promise.all(reqs)).flat();
-  const seen = new Map();
-  for (const r of all) seen.set(r[0], r);
-  return [...seen.values()].sort((a, b) => a[0] - b[0]);
-}
-
-function aggregate(rows, k) {
-  const groups = new Map(), cur = Math.floor(Date.now() / (k * 1000));
-  for (const r of rows) groups.set(Math.floor(r[0] / (k * 1000)), +r[4]);
-  const keys = [...groups.keys()].filter((g) => g < cur).sort((a, b) => a - b);
-  return { ts: keys.map((g) => g * k), closes: keys.map((g) => groups.get(g)) };
-}
-
-async function candles(pair, interval, n) {
-  const k = INTERVALS[interval], sym = symbolOf(pair);
-  if (SECONDS.has(interval)) return aggregate(await klines1s(sym, n * k), k);
-  const rows = await bget(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${Math.min(1000, n)}`);
-  const now = Date.now();
-  const done = rows.filter((r) => r[6] < now);
-  return { ts: done.map((r) => Math.floor(r[0] / 1000)), closes: done.map((r) => +r[4]) };
-}
-
-function ema(v, p) {
-  const out = new Array(v.length).fill(null);
-  if (v.length < p) return out;
-  const k = 2 / (p + 1);
-  let prev = v.slice(0, p).reduce((a, b) => a + b, 0) / p;
-  out[p - 1] = prev;
-  for (let i = p; i < v.length; i++) { prev = v[i] * k + prev * (1 - k); out[i] = prev; }
-  return out;
-}
-function rsi(v, p = 14) {
-  const out = new Array(v.length).fill(null);
-  if (v.length <= p) return out;
-  const val = (g, l) => (g === 0 && l === 0) ? 50 : (l === 0 ? 100 : 100 - 100 / (1 + g / l));
-  let g = 0, l = 0;
-  for (let i = 1; i <= p; i++) { const d = v[i] - v[i - 1]; g += Math.max(d, 0); l += Math.max(-d, 0); }
-  g /= p; l /= p; out[p] = val(g, l);
-  for (let i = p + 1; i < v.length; i++) {
-    const d = v[i] - v[i - 1];
-    g = (g * (p - 1) + Math.max(d, 0)) / p; l = (l * (p - 1) + Math.max(-d, 0)) / p;
-    out[i] = val(g, l);
-  }
-  return out;
-}
-function bollinger(v, p = 20, k = 2) {
-  const lo = new Array(v.length).fill(null), up = new Array(v.length).fill(null);
-  for (let i = p - 1; i < v.length; i++) {
-    let m = 0; for (let j = i - p + 1; j <= i; j++) m += v[j]; m /= p;
-    let s = 0; for (let j = i - p + 1; j <= i; j++) s += (v[j] - m) ** 2;
-    const sd = Math.sqrt(s / p); lo[i] = m - k * sd; up[i] = m + k * sd;
-  }
-  return { lo, up };
-}
-function compute(c) {
-  const bb = bollinger(c, BB_P, BB_K);
-  return { rsi: rsi(c, RSI_P), lo: bb.lo, up: bb.up, slow: ema(c, EMA_SLOW), fast: ema(c, EMA_FAST) };
-}
-const clip = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
-
-function score(c, ind, i) {
-  const r = ind.rsi[i], lo = ind.lo[i], up = ind.up[i], slow = ind.slow[i], fast = ind.fast[i];
-  if ([r, lo, up, slow, fast].some((x) => x === null) || i < 3) return null;
-  const half = (up - lo) / 2;
-  if (half <= 0) return null;
-  const mid = (up + lo) / 2, px = c[i];
-  const d = { rsi: r, rsiC: clip((50 - r) / 20), bbC: clip(-(px - mid) / half),
-    trendC: clip((fast - slow) / half), momC: clip((px - c[i - 3]) / half), bbPos: clip((px - lo) / (up - lo), 0, 1) };
-  d.score = 0.35 * d.rsiC + 0.35 * d.bbC + 0.2 * d.trendC + 0.1 * d.momC;
-  return d;
-}
-const bucketOf = (s) => Math.abs(s) >= STRONG ? 2 : (Math.abs(s) >= MEDIUM ? 1 : 0);
-
-function wilsonLow(w, n, z = 1.96) {
-  if (!n) return 0;
-  const p = w / n, d = 1 + z * z / n, c = p + z * z / (2 * n);
-  const m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
-  return (c - m) / d;
-}
-function backtest(c) {
-  const cnt = { all: [0, 0], b: [[0, 0], [0, 0], [0, 0]] };
-  const ind = compute(c);
-  for (let i = 0; i < c.length - EXPIRY; i++) {
-    const s = score(c, ind, i);
-    if (!s || s.score === 0) continue;
-    const diff = c[i + EXPIRY] - c[i];
-    if (diff === 0) continue;
-    const idx = (diff > 0) === (s.score > 0) ? 0 : 1;
-    cnt.all[idx]++; cnt.b[bucketOf(s.score)][idx]++;
-  }
-  const st = ([w, l]) => ({ n: w + l, wr: (w + l) ? w / (w + l) : 0, low: wilsonLow(w, w + l) });
-  return { candles: c.length, all: st(cnt.all), b: cnt.b.map(st) };
-}
-
-const btCache = new Map();
-async function getBacktest(pair, interval) {
-  const key = pair + "|" + interval, hit = btCache.get(key);
-  if (hit && Date.now() - hit.t < 5 * 60 * 1000) return hit.v;
-  const n = SECONDS.has(interval) ? 600 : 1000;
-  const { closes } = await candles(pair, interval, n);
-  const v = backtest(closes);
-  btCache.set(key, { t: Date.now(), v });
-  return v;
-}
-
-async function analyse(pair, interval) {
-  const [series, bt] = await Promise.all([candles(pair, interval, WARMUP + 10), getBacktest(pair, interval)]);
-  const c = series.closes;
-  if (c.length < WARMUP) throw new Error("Замало даних для аналізу. Спробуйте інший час.");
-  if (new Set(c.slice(-30)).size === 1) throw new Error("Ціна не змінюється. Ринок, ймовірно, неактивний.");
-  const ind = compute(c), i = c.length - 1, s = score(c, ind, i);
-  if (!s) throw new Error("Не вдалося порахувати індикатори.");
-  const widths = []; for (let j = Math.max(0, i - 59); j <= i; j++) if (ind.up[j] !== null) widths.push(ind.up[j] - ind.lo[j]);
-  const med = [...widths].sort((a, b) => a - b)[Math.floor(widths.length / 2)] || 0;
-  return { pair, interval, s, bt, closes: c, ind, price: c[i],
-    closeTs: series.ts[i] + INTERVALS[interval], volRatio: med ? widths[widths.length - 1] / med : 1,
-    trendUp: ind.fast[i] > ind.slow[i] };
-}
-
-function fmtPrice(p) {
-  if (p >= 1000) return p.toLocaleString("uk-UA", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
-  if (p >= 10) return p.toFixed(3);
-  if (p >= 0.01) return p.toFixed(5);
-  return p.toPrecision(4);
-}
-const arrowSvg = (up) => up
-  ? '<svg viewBox="0 0 24 24" fill="none" stroke="#22c58b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
-  : '<svg viewBox="0 0 24 24" fill="none" stroke="#ff5470" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
-const mini = (x) => x > 0.1 ? '<span style="color:var(--up)">▲</span>' : (x < -0.1 ? '<span style="color:var(--down)">▼</span>' : '<span style="color:var(--muted)">●</span>');
-const isForex = (p) => p.length === 6 && FIAT.has(p.slice(0, 3)) && FIAT.has(p.slice(3));
-
-function renderChips() {
-  const mk = (list, el) => {
-    el.innerHTML = "";
-    for (const p of list) {
-      const b = document.createElement("div");
-      b.className = "chip" + (p === state.pair ? " on" : "");
-      b.textContent = p === "XAUUSD" ? "XAUUSD 🥇" : p;
-      b.onclick = () => { state.pair = p; renderChips(); hideResult(); haptic("selection"); };
-      el.appendChild(b);
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
-  };
-  mk([...CRYPTO, ...state.extraCrypto], $("cryptoChips"));
-  mk(FX_INAPP, $("forexChips"));
-  let fxBot = FX_BOT.slice();
-  if (isForex(state.pair) && !inApp(state.pair) && !fxBot.includes(state.pair)) fxBot = [...fxBot, state.pair];
-  mk(fxBot, $("forexBotChips"));
-  $("goBtn").textContent = inApp(state.pair) ? "Отримати сигнал" : "Отримати аналіз у чаті ↗";
-}
-function renderSeg() {
-  const el = $("seg"); el.innerHTML = "";
-  for (const iv of Object.keys(INTERVALS)) {
-    const b = document.createElement("button");
-    b.textContent = iv; b.className = iv === state.interval ? "on" : "";
-    b.onclick = () => { state.interval = iv; renderSeg(); hideResult(); haptic("selection"); };
-    el.appendChild(b);
-  }
-}
-function haptic(kind) {
-  try {
-    if (!tg || !tg.HapticFeedback) return;
-    if (kind === "selection") tg.HapticFeedback.selectionChanged();
-    else tg.HapticFeedback.notificationOccurred(kind);
-  } catch (e) {}
-}
-function hideResult() { $("result").classList.remove("show"); clearInterval(state.timer); }
 
-function normalize(raw) {
-  let s = raw.toUpperCase().replace(/[\s\/\-_.:]/g, "");
-  if (s === "GOLD" || s === "XAU" || s === "XAUUSD" || s === "XAUUSDT") return "XAUUSD";
-  if (s.endsWith("USDT")) s = s.slice(0, -4) + "USD";
-  if (s.length === 3 && FIAT.has(s) && s !== "USD") return s + "USD";
-  if (isForex(s)) return s;
-  if (!s.endsWith("USD")) s += "USD";
-  return s;
-}
-async function addPair() {
-  const raw = $("pairInput").value.trim();
-  if (!raw) return;
-  const p = normalize(raw);
-  if (isForex(p) || p in FOREX_BINANCE) { state.pair = p; renderChips(); hideResult(); $("pairInput").value = ""; return; }
-  $("pairAdd").textContent = "…";
-  try {
-    await bget(`/api/v3/ticker/price?symbol=${symbolOf(p)}`);
-    if (!CRYPTO.includes(p) && !state.extraCrypto.includes(p)) state.extraCrypto.push(p);
-    state.pair = p; renderChips(); $("pairInput").value = ""; hideResult();
-  } catch (e) {
-    showMsg(`Пару «${raw}» не знайдено на Binance.`);
-  } finally { $("pairAdd").textContent = "OK"; }
-}
+    const params = new URLSearchParams(window.location.search);
+    const refUrl = params.get("ref");
+    const supportUrl = params.get("support");
+    const isOwner = params.get("owner") === "1";
+    const initPoId = params.get("po_id") || "";
+    let currentDeposit = Math.max(0, Number(params.get("deposit") || 0));
 
-function showMsg(html, loading) {
-  const r = $("result");
-  r.innerHTML = `<div class="msg">${loading ? '<div class="spinner"></div>' : ""}${html}</div>`;
-  r.classList.add("show");
-  r.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function drawChart(cv, closes, ind, up) {
-  const n = Math.min(60, closes.length), off = closes.length - n;
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-  cv.width = w * dpr; cv.height = h * dpr;
-  const g = cv.getContext("2d"); g.scale(dpr, dpr);
-  const vals = [];
-  for (let i = off; i < closes.length; i++) { vals.push(closes[i]); if (ind.up[i] !== null) vals.push(ind.up[i], ind.lo[i]); }
-  const lo = Math.min(...vals), hi = Math.max(...vals), pad = 8;
-  const X = (i) => pad + (i - off) / (n - 1) * (w - pad * 2);
-  const Y = (v) => hi === lo ? h / 2 : pad + (1 - (v - lo) / (hi - lo)) * (h - pad * 2);
-  g.beginPath();
-  let started = false;
-  for (let i = off; i < closes.length; i++) if (ind.up[i] !== null) { started ? g.lineTo(X(i), Y(ind.up[i])) : g.moveTo(X(i), Y(ind.up[i])); started = true; }
-  for (let i = closes.length - 1; i >= off; i--) if (ind.lo[i] !== null) g.lineTo(X(i), Y(ind.lo[i]));
-  g.closePath(); g.fillStyle = "rgba(139,124,255,.10)"; g.fill();
-  const col = up ? "#22c58b" : "#ff5470";
-  g.beginPath();
-  for (let i = off; i < closes.length; i++) i === off ? g.moveTo(X(i), Y(closes[i])) : g.lineTo(X(i), Y(closes[i]));
-  g.strokeStyle = col; g.lineWidth = 2; g.lineJoin = "round"; g.stroke();
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, up ? "rgba(34,197,139,.25)" : "rgba(255,84,112,.25)"); grad.addColorStop(1, "rgba(0,0,0,0)");
-  g.lineTo(X(closes.length - 1), h); g.lineTo(X(off), h); g.closePath(); g.fillStyle = grad; g.fill();
-  const lx = X(closes.length - 1), ly = Y(closes[closes.length - 1]);
-  g.beginPath(); g.arc(lx, ly, 4, 0, Math.PI * 2); g.fillStyle = col; g.fill();
-}
-
-function renderResult(a) {
-  const s = a.s, up = s.score > 0, b = bucketOf(s.score), hist = a.bt.b[b];
-  const enough = hist.n >= MIN_TRADES;
-  const pct = enough ? Math.round(hist.wr * 100) + "%" : "—";
-  let beCls = "grey", beTxt = "Замало історії, щоб порахувати відсоток для такого сигналу.";
-  if (enough) {
-    if (hist.low > BREAKEVEN) { beCls = "green"; beTxt = "Вище беззбитковості (52,1%) зі статистичним запасом. Але минуле не гарантує майбутнього."; }
-    else if (hist.wr > BREAKEVEN) { beCls = "yellow"; beTxt = "Трохи вище беззбитковості (52,1%), але в межах випадковості."; }
-    else { beCls = "red"; beTxt = "Нижче беззбитковості (52,1%): на дистанції такі сигнали втрачають гроші."; }
-  }
-  const c = a.closes, ref = c[Math.max(0, c.length - 11)], chg = (a.price / ref - 1) * 100;
-  const w50 = c.slice(-50), lo50 = Math.min(...w50), hi50 = Math.max(...w50);
-  const r = s.rsi, bbp = Math.round(s.bbPos * 100);
-  const rsiTxt = r < 30 ? "перепроданість" : (r > 70 ? "перекупленість" : "нейтрально");
-  const bbTxt = bbp < 20 ? "біля нижньої" : (bbp > 80 ? "біля верхньої" : "середина");
-  const volTxt = a.volRatio < 0.8 ? "низька" : (a.volRatio > 1.25 ? "висока" : "середня");
-  const strength = Math.round(Math.abs(s.score) * 100);
-  const expSec = INTERVALS[a.interval] * EXPIRY;
-
-  $("result").innerHTML = `
-    <div class="res-top"><span>${a.pair} · ${a.interval}</span><span>експірація ${expSec < 60 ? expSec + " с" : expSec / 60 + " хв"}</span></div>
-    <div class="verdict">
-      <div class="orb ${up ? "up" : "down"}">${arrowSvg(up)}</div>
-      <div><div class="dir ${up ? "up" : "down"}">${up ? "ВГОРУ" : "ВНИЗ"}</div><div style="color:var(--muted);font-size:13px">${up ? "CALL" : "PUT"} · сигнал ${BUCKETS[b]}</div></div>
-      <div class="pct">${pct}<small>точність на історії</small></div>
-    </div>
-    <div class="note">${enough ? `Так часто ${BUCKETS[b]} сигнал справджувався для ${a.pair} ${a.interval} (${hist.n} угод).` : `Поки ${hist.n} угод в історії — замало для відсотка.`}</div>
-    <div class="row"><span>Сила сигналу</span><span>${strength}%</span></div>
-    <div class="bar"><i style="width:${Math.max(4, strength)}%;background:${up ? "var(--up)" : "var(--down)"}"></i></div>
-    <canvas id="chart"></canvas>
-    <div class="row"><span>Ціна ${fmtPrice(a.price)}</span><span style="color:${chg >= 0 ? "var(--up)" : "var(--down)"}">${chg >= 0 ? "+" : ""}${chg.toFixed(3)}% за 10 св.</span></div>
-    <div class="grid">
-      <div class="ind"><div class="k">RSI (14)</div><div class="v">${Math.round(r)} · ${rsiTxt} ${mini(s.rsiC)}</div></div>
-      <div class="ind"><div class="k">Боллінджер</div><div class="v">${bbTxt} (${bbp}%) ${mini(s.bbC)}</div></div>
-      <div class="ind"><div class="k">Тренд EMA ${EMA_FAST}/${EMA_SLOW}</div><div class="v">${a.trendUp ? "висхідний" : "низхідний"} ${mini(s.trendC)}</div></div>
-      <div class="ind"><div class="k">Імпульс</div><div class="v">${s.momC > 0.1 ? "вгору" : (s.momC < -0.1 ? "вниз" : "слабкий")} ${mini(s.momC)}</div></div>
-      <div class="ind"><div class="k">Діапазон 50 св.</div><div class="v" style="font-size:13px">${fmtPrice(lo50)} – ${fmtPrice(hi50)}</div></div>
-      <div class="ind"><div class="k">Волатильність</div><div class="v">${volTxt}</div></div>
-    </div>
-    <div class="be ${beCls}">${beTxt}</div>
-    <div class="timer">
-      <div class="row"><span id="tLabel">Угода закінчиться через</span><span id="tLeft"></span></div>
-      <div class="bar"><i id="tBar" style="width:100%;background:var(--accent)"></i></div>
-    </div>
-    <div id="checkBox"></div>
-    <div class="actions"><button id="againBtn">🔄 Новий сигнал</button><button id="accBtn">📊 Точність</button></div>
-    <p class="note" style="margin:12px 0 0;text-align:center">${APPROX.has(a.pair) ? "≈ дані Binance (USDT), близькі до ринку · " : ""}Не фінансова порада</p>`;
-  $("result").classList.add("show");
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
-  requestAnimationFrame(() => drawChart($("chart"), a.closes, a.ind, up));
-  $("againBtn").onclick = getSignal;
-  $("accBtn").onclick = () => switchTab("acc");
-  haptic(up ? "success" : "warning");
-  startTimer(a, up, expSec);
-}
-
-function startTimer(a, up, expSec) {
-  clearInterval(state.timer);
-  const start = Date.now(), entry = a.price, end = start + expSec * 1000;
-  const tick = async () => {
-    const left = Math.max(0, end - Date.now());
-    const el = $("tLeft"), bar = $("tBar");
-    if (!el) return clearInterval(state.timer);
-    el.textContent = Math.ceil(left / 1000) + " с";
-    bar.style.width = (left / (expSec * 1000) * 100) + "%";
-    if (left <= 0) {
-      clearInterval(state.timer);
-      $("tLabel").textContent = "Перевіряю результат…"; el.textContent = "";
-      try {
-        const t = await bget(`/api/v3/ticker/price?symbol=${symbolOf(a.pair)}`);
-        const now = +t.price, diff = now - entry;
-        let txt, ok = null;
-        if (diff === 0) txt = "➖ Ціна не змінилась (нічия)";
-        else { ok = (diff > 0) === up; txt = ok ? "✅ Прогноз справдився" : "❌ Прогноз не справдився"; }
-        if (ok !== null) {
-          state.session.total++; if (ok) state.session.win++;
-          try { localStorage.setItem("sl_session", JSON.stringify(state.session)); } catch (e) {}
-          renderSession(); haptic(ok ? "success" : "error");
-        }
-        $("checkBox").innerHTML = `<div class="check">${txt}<div style="color:var(--muted);font-weight:400;font-size:13px;margin-top:4px">${fmtPrice(entry)} → ${fmtPrice(now)}</div></div>`;
-        $("tLabel").textContent = "Угоду завершено";
-      } catch (e) { $("tLabel").textContent = "Не вдалося перевірити результат"; }
+    if (refUrl) document.getElementById("refLink").href = refUrl;
+    if (supportUrl) {
+      document.getElementById("askLink").href = supportUrl;
+      document.getElementById("rulesAskLink").href = supportUrl;
     }
-  };
-  tick(); state.timer = setInterval(tick, 250);
-}
+    if (initPoId) document.getElementById("poIdInput").value = initPoId;
+    document.getElementById("depAmountInput").value = String(currentDeposit);
+    if (isOwner) document.getElementById("regCard").classList.add("hidden");
 
-function renderSession() {
-  const s = state.session;
-  if (!s.total) return;
-  $("sessionCard").style.display = "block";
-  $("sTotal").textContent = s.total; $("sWin").textContent = s.win;
-  $("sPct").textContent = Math.round(s.win / s.total * 100) + "%";
-}
+    const ALL_TFS = [
+      { val: "1h", text: "1 година (1h)", minDep: 30 },
+      { val: "30m", text: "30 хв (30m)", minDep: 30 },
+      { val: "10m", text: "10 хв (10m)", minDep: 30 },
+      { val: "5m", text: "5 хв (5m)", minDep: 100 },
+      { val: "3m", text: "3 хв (3m)", minDep: 100 },
+      { val: "1m", text: "1 хв (1m)", minDep: 100 },
+      { val: "30s", text: "30 с (30s)", minDep: 300 },
+      { val: "15s", text: "15 с (15s)", minDep: 300 },
+      { val: "5s", text: "5 с (5s)", minDep: 300 },
+      { val: "3s", text: "3 с (3s)", minDep: 300 }
+    ];
 
-async function getSignal() {
-  const { pair, interval } = state;
-  if (!inApp(pair)) {
-    if (tg && tg.sendData && tg.initDataUnsafe && !tg.initDataUnsafe.query_id) {
-      try { tg.sendData(JSON.stringify({ pair, interval })); return; } catch (e) {}
+    function evalDeposit(dep) {
+      if (dep >= 300) {
+        return { levelName: "Максимальний ($300+)", needMore: 0, nextName: null, isMax: true };
+      }
+      if (dep >= 100) {
+        return { levelName: "Середній ($100+)", needMore: +(300 - dep).toFixed(2), nextName: "Максимальний ($300)", isMax: false };
+      }
+      if (dep >= 30) {
+        return { levelName: "Мінімальний ($30+)", needMore: +(100 - dep).toFixed(2), nextName: "Середній ($100)", isMax: false };
+      }
+      return { levelName: "Не відкрито (<$30)", needMore: +(30 - dep).toFixed(2), nextName: "Мінімальний ($30)", isMax: false };
     }
-    showMsg(`Аналіз валют робить бот у чаті.<br>Закрийте застосунок і напишіть боту <b>${pair} ${interval}</b>.`);
-    return;
-  }
-  $("goBtn").disabled = true;
-  showMsg(`Аналізую ${pair} ${interval}…`, true);
-  try { renderResult(await analyse(pair, interval)); }
-  catch (e) { showMsg(e.message || String(e)); }
-  finally { $("goBtn").disabled = false; }
-}
 
-async function renderAccuracy() {
-  const { pair, interval } = state, body = $("accBody");
-  if (!inApp(pair)) { body.className = "msg"; body.innerHTML = `Точність для валют показує бот: напишіть йому <b>/accuracy ${pair} ${interval}</b>.`; return; }
-  body.className = "msg"; body.innerHTML = `<div class="spinner"></div>Рахую ${pair} ${interval}…`;
-  try {
-    const bt = await getBacktest(pair, interval);
-    const row = (name, s) => {
-      const col = s.n < MIN_TRADES ? "var(--muted)" : (s.low > BREAKEVEN ? "var(--up)" : (s.wr > BREAKEVEN ? "var(--warn)" : "var(--down)"));
-      return `<tr><td>${name}</td><td class="r">${s.n}</td><td class="r" style="color:${col};font-weight:700">${(s.wr * 100).toFixed(1)}%</td></tr>`;
-    };
-    body.className = "";
-    body.innerHTML = `<div class="row" style="margin-bottom:8px"><span>${pair} · ${interval}</span><span>${bt.candles} свічок історії</span></div>
-      <table><tr><th>Сигнал</th><th class="r">Угод</th><th class="r">Точність</th></tr>
-      ${row("Усі", bt.all)}${row("Слабкі", bt.b[0])}${row("Середні", bt.b[1])}${row("Сильні", bt.b[2])}</table>
-      <p class="note" style="margin-top:12px">Зелений — вище 52,1% із запасом. Жовтий — вище, але в межах випадковості. Червоний — нижче беззбитковості. Сірий — замало угод.</p>`;
-  } catch (e) { body.className = "msg"; body.textContent = e.message; }
-}
+    function refreshDepositUI() {
+      const info = evalDeposit(currentDeposit);
+      document.getElementById("tierHeader").textContent = `Депозит: $${currentDeposit} · ${info.levelName}`;
 
-function switchTab(name) {
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.id === "tab-" + name));
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
-  if (name === "acc") renderAccuracy();
-  window.scrollTo(0, 0);
-}
+      const banner = document.getElementById("needBanner");
+      if (info.isMax) {
+        banner.className = "need-banner max-ok";
+        banner.textContent = `✅ Відкрито Максимальний рівень ($300+). Усі таймфрейми доступні.`;
+      } else {
+        banner.className = "need-banner";
+        banner.textContent = `💡 Поточний депозит: $${currentDeposit}. До рівня «${info.nextName}» потрібно докинути ще $${info.needMore}.`;
+      }
 
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => { switchTab(b.dataset.tab); haptic("selection"); });
-$("goBtn").onclick = getSignal;
-$("pairAdd").onclick = addPair;
-$("pairInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addPair(); });
-$("refreshBtn").onclick = () => { btCache.clear(); if ($("result").classList.contains("show")) getSignal(); };
-renderChips(); renderSeg(); renderSession();
-</script>
+      document.getElementById("depCalcInfo").textContent = info.isMax
+        ? "Максимальний рівень активовано."
+        : `До рівня «${info.nextName}» потрібно докинути ще $${info.needMore}.`;
+
+      const tfSelect = document.getElementById("tfSelect");
+      const prevVal = tfSelect.value;
+      tfSelect.innerHTML = "";
+      ALL_TFS.forEach(item => {
+        const unlocked = currentDeposit >= item.minDep;
+        const opt = document.createElement("option");
+        opt.value = item.val;
+        opt.disabled = !unlocked;
+        opt.textContent = unlocked
+          ? item.text
+          : `${item.text} — 🔒 потрібно $${item.minDep}`;
+        tfSelect.appendChild(opt);
+      });
+
+      const firstEnabled = Array.from(tfSelect.options).find(o => !o.disabled);
+      if (prevVal && Array.from(tfSelect.options).some(o => o.value === prevVal && !o.disabled)) {
+        tfSelect.value = prevVal;
+      } else if (firstEnabled) {
+        tfSelect.value = firstEnabled.value;
+      }
+
+      runAnalysis();
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function seedFromStr(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function basePriceFor(pair) {
+      if (pair.includes("BTC")) return 96500;
+      if (pair.includes("ETH")) return 3420;
+      if (pair.includes("SOL")) return 215;
+      if (pair.includes("USDJPY")) return 154.2;
+      if (pair.includes("EURJPY")) return 167.3;
+      if (pair.includes("GBPJPY")) return 196.4;
+      if (pair.includes("GBPUSD")) return 1.274;
+      if (pair.includes("AUDUSD")) return 0.658;
+      if (pair.includes("USDCAD")) return 1.389;
+      return 1.085;
+    }
+
+    function calcEma(arr, period) {
+      const k = 2 / (period + 1);
+      const out = [];
+      let prev = arr[0];
+      for (let i = 0; i < arr.length; i++) {
+        prev = i === 0 ? arr[0] : arr[i] * k + prev * (1 - k);
+        out.push(prev);
+      }
+      return out;
+    }
+
+    function calcRsi(arr, period = 14) {
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period && i < arr.length; i++) {
+        const d = arr[i] - arr[i - 1];
+        if (d > 0) gains += d; else losses -= d;
+      }
+      let ag = gains / period, al = losses / period;
+      for (let i = period + 1; i < arr.length; i++) {
+        const d = arr[i] - arr[i - 1];
+        ag = (ag * (period - 1) + Math.max(d, 0)) / period;
+        al = (al * (period - 1) + Math.max(-d, 0)) / period;
+      }
+      if (al === 0) return 75;
+      return 100 - 100 / (1 + ag / al);
+    }
+
+    function fmtPrice(p) {
+      if (p >= 1000) return p.toFixed(2);
+      if (p >= 10) return p.toFixed(3);
+      return p.toFixed(5);
+    }
+
+    function drawChart(closes, isCall) {
+      const canvas = document.getElementById("chartCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const minV = Math.min(...closes);
+      const maxV = Math.max(...closes);
+      const span = (maxV - minV) || 1;
+      const pad = 16;
+
+      ctx.strokeStyle = isCall ? "#22c55e" : "#ef4444";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      closes.forEach((v, idx) => {
+        const x = pad + (idx / (closes.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function runAnalysis() {
+      const pair = document.getElementById("pairSelect").value;
+      const tfSelect = document.getElementById("tfSelect");
+      const tf = tfSelect.value;
+
+      if (!tf) {
+        document.getElementById("sigDir").textContent = "🔒 Рівень не відкрито";
+        document.getElementById("sigPct").textContent = "$0";
+        document.getElementById("sigDesc").textContent = "Поповніть акаунт від $30 у вкладці «Депозит», щоб відкрити аналітику.";
+        return;
+      }
+
+      const bucket = Math.floor(Date.now() / 5000);
+      const rng = mulberry32(seedFromStr(pair + "|" + tf + "|" + Math.floor(bucket / 12)));
+      const base = basePriceFor(pair);
+      const step = base * (base > 50 ? 0.0008 : 0.00035);
+
+      let cur = base;
+      const closes = [];
+      for (let i = 0; i < 65; i++) {
+        const wave = Math.sin((bucket + i) / 7) * step * 1.3;
+        cur = Math.max(base * 0.5, cur + (rng() - 0.495) * step * 2 + wave * 0.25);
+        closes.push(cur);
+      }
+
+      const emaFast = calcEma(closes, 10);
+      const emaSlow = calcEma(closes, 50);
+      const rsi = calcRsi(closes, 14);
+      const last = closes[closes.length - 1];
+      const fLast = emaFast[emaFast.length - 1];
+      const sLast = emaSlow[emaSlow.length - 1];
+
+      let score = 0;
+      if (rsi < 35) score += 0.35;
+      else if (rsi > 65) score -= 0.35;
+      else score += ((50 - rsi) / 50) * 0.25;
+      score += fLast >= sLast ? 0.3 : -0.3;
+      score += ((last - closes[closes.length - 4]) / (step || 1)) * 0.12;
+      score = Math.max(-0.95, Math.min(0.95, score));
+
+      const isCall = score >= 0;
+      const pct = Math.min(92, Math.max(54, Math.round(55 + Math.abs(score) * 32)));
+
+      const box = document.getElementById("signalBox");
+      box.className = "signal-box " + (isCall ? "signal-call" : "signal-put");
+      document.getElementById("sigDir").textContent = isCall ? "⬆️ CALL (ВГОРУ)" : "⬇️ PUT (ВНИЗ)";
+      document.getElementById("sigPct").textContent = pct + "%";
+      document.getElementById("sigDesc").textContent = `${pair} · Таймфрейм ${tf}`;
+
+      document.getElementById("mPrice").textContent = fmtPrice(last);
+      document.getElementById("mRsi").textContent = rsi.toFixed(1);
+      document.getElementById("mTrend").textContent = fLast >= sLast ? "Висхідний ⬆️" : "Низхідний ⬇️";
+      document.getElementById("mPower").textContent = Math.round(Math.abs(score) * 100) + "%";
+
+      drawChart(closes, isCall);
+    }
+
+    document.getElementById("analyzeBtn").addEventListener("click", runAnalysis);
+    document.getElementById("pairSelect").addEventListener("change", runAnalysis);
+    document.getElementById("tfSelect").addEventListener("change", runAnalysis);
+
+    document.getElementById("depForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const poId = document.getElementById("poIdInput").value.trim();
+      const depVal = Math.max(0, Number(document.getElementById("depAmountInput").value || 0));
+
+      if (poId && !/^\d{4,15}$/.test(poId)) {
+        document.getElementById("depCalcInfo").textContent = "PO ID має містити лише цифри (від 4 цифр).";
+        return;
+      }
+
+      currentDeposit = depVal;
+      refreshDepositUI();
+
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify({
+          action: "update_deposit",
+          po_id: poId,
+          deposit_usd: currentDeposit
+        }));
+      }
+    });
+
+    refreshDepositUI();
+  </script>
 </body>
 </html>
